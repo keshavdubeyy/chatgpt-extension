@@ -285,6 +285,60 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Usage events — handed to the background worker (background.js), which
+  // queues and sends them. Fixed names and counts only: never chat titles,
+  // chat ids or chat content.
+  // ---------------------------------------------------------------------------
+
+  const TELEMETRY_KEY = "mell-telemetry-enabled"; // chrome.storage.local, shared with background.js
+  let telemetryEnabled = true;
+
+  // After Mell is reloaded or updated, this old copy of the script loses its
+  // link to the extension; sending would throw, so check first.
+  function extensionAlive() {
+    try {
+      return Boolean(chrome.runtime && chrome.runtime.id);
+    } catch {
+      return false;
+    }
+  }
+
+  function sendToBackground(message) {
+    if (!extensionAlive()) return Promise.resolve(null);
+    try {
+      return chrome.runtime.sendMessage(message).catch(() => null);
+    } catch {
+      return Promise.resolve(null);
+    }
+  }
+
+  function track(name, props = {}) {
+    if (!telemetryEnabled) return;
+    log("event", name, props);
+    sendToBackground({ type: "mell-track", name, props });
+  }
+
+  function loadTelemetrySetting() {
+    if (!extensionAlive()) return;
+    chrome.storage.local
+      .get(TELEMETRY_KEY)
+      .then((stored) => {
+        telemetryEnabled = stored[TELEMETRY_KEY] !== false;
+      })
+      .catch(() => {});
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && changes[TELEMETRY_KEY]) telemetryEnabled = changes[TELEMETRY_KEY].newValue !== false;
+    });
+  }
+
+  function toggleTelemetry() {
+    telemetryEnabled = !telemetryEnabled;
+    sendToBackground({ type: "mell-set-telemetry", enabled: telemetryEnabled });
+    renderNativeSection(); // show On / Off right away
+    document.querySelector('.cgc-native-section [data-focus-key="menu-telemetry"]')?.focus();
+  }
+
+  // ---------------------------------------------------------------------------
   // Small DOM helpers
   // ---------------------------------------------------------------------------
 
@@ -722,6 +776,7 @@
     state.selectionMode = true;
     if (state.modal) showChatsTab(state.modal);
     log(`Selection mode ON (from ${from})`);
+    track("selection_started", { from });
     render();
 
     if (from === "search") document.getElementById(IDS.toolbar)?.querySelector(".cgc-select-all")?.focus();
@@ -754,6 +809,7 @@
       if (allSelected) state.selected.delete(getChatKey(row));
       else select(row);
     });
+    if (!allSelected && rows.length) track("select_all", { count: rows.length });
     render();
   }
 
@@ -1018,6 +1074,7 @@
       // storage blocked: the pause only lasts until a reload
     }
     warn(`ChatGPT is limiting requests (${source}). Mell pauses for ${RATE_LIMIT.cooldownMs / 60000} minutes.`);
+    track("rate_limited", { source: /dialog/i.test(source) ? "dialog" : "http" });
   }
 
   // ChatGPT's own requests, watched through the browser's request timing
@@ -1693,7 +1750,7 @@
 
     // Rebuild only when what it shows changes (a rebuild is a DOM change,
     // which would otherwise keep waking the MutationObserver).
-    const signature = JSON.stringify([state.organize, state.filterSubmenu, ...MetadataManager.signature()]);
+    const signature = JSON.stringify([state.organize, state.filterSubmenu, telemetryEnabled, ...MetadataManager.signature()]);
     if (section.dataset.signature !== signature) {
       const focusKey = document.activeElement?.closest?.(`.cgc-native-section, #${IDS.filterSubmenu}`)
         ? document.activeElement.dataset.focusKey
@@ -1777,6 +1834,22 @@
         })
       );
     }
+
+    items.push(
+      h("div", { class: "cgc-fmenu-divider", role: "separator" }),
+      fmenuItem(
+        {
+          role: "menuitemcheckbox",
+          "aria-checked": String(telemetryEnabled),
+          "data-focus-key": "menu-telemetry",
+          title: "Counts only (like \u201c12 chats archived\u201d). Never chat titles or content.",
+          onclick: toggleTelemetry,
+          onmouseenter: () => onHoverAway(() => closeFilterSubmenu({ focus: false })),
+        },
+        h("span", { class: "cgc-fmenu-label", text: "Share usage stats" }),
+        h("span", { class: "cgc-fmenu-value", text: telemetryEnabled ? "On" : "Off" })
+      )
+    );
     return items;
   }
 
@@ -1873,6 +1946,7 @@
   function setOrganize(key, value) {
     state.organize[key] = value;
     state.filterSubmenu = null;
+    track("organize_changed", { setting: key, value });
     // The user just picked a date option: look up dates now (if not cached).
     if (usesDates()) {
       const recents = getRecentsRows(getSidebarLinks());
@@ -1885,6 +1959,7 @@
   function resetOrganizeToDefaults() {
     state.organize = { ...DEFAULTS };
     state.filterSubmenu = null;
+    track("organize_changed", { setting: "reset", value: "defaults" });
     render();
   }
 
@@ -2867,6 +2942,7 @@
       closeButton.hidden = true;
       status.hidden = false;
       const stop = button("Stop", "cgc-btn-secondary", () => {
+        if (!stopRequested && !DRY_RUN) track("run_stop_pressed", { kind });
         stopRequested = true;
         stop.disabled = true;
         stop.textContent = "Stopping…";
@@ -2883,6 +2959,15 @@
         shouldStop: () => stopRequested,
       });
       bulkRunning = false;
+      if (!DRY_RUN) {
+        track("action_completed", {
+          kind,
+          requested: toDo.length,
+          done: result.done.length,
+          failed: result.failed.length,
+          stopped: Boolean(result.stopped),
+        });
+      }
       applyActionResult(kind, result);
       showResult(result, toDo);
     }
@@ -2917,7 +3002,12 @@
       const doneButton = button("Done", "cgc-btn-secondary", () => closeDialog());
       footer.replaceChildren();
       if (remaining.length && !DRY_RUN) {
-        footer.append(button(failed ? "Retry" : "Continue", config.confirmClass, () => run(remaining)));
+        footer.append(
+          button(failed ? "Retry" : "Continue", config.confirmClass, () => {
+            track("run_resumed", { kind, via: failed ? "retry" : "continue", remaining: remaining.length });
+            run(remaining);
+          })
+        );
       }
       footer.append(doneButton);
       doneButton.focus();
@@ -3084,6 +3174,8 @@
   // ---------------------------------------------------------------------------
 
   log(`v${VERSION} loaded`);
+  loadTelemetrySetting();
+  sendToBackground({ type: "mell-page-open" }); // counts the day as active (once a day)
   startNetworkWatch();
   MetadataManager.loadCache(); // cached dates only; never a request on load
   if (isRateLimited()) log(`Paused for about ${minutesLeft()} more min: ChatGPT was limiting requests.`);

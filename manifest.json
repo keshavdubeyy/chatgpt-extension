@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Mell - Chat Manager for ChatGPT",
   "short_name": "Mell",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArhLe6cVbiVKggHqHK5Dmt7e/KQH7KaOuV5KGTQ0haOaWa6AcomZkT5M9PzyMu5Y7lbKuXm/kZ/ZsZZ/e/B+qtaJNil+LQHbobKS2FyfcQTPj8ZjKay/j2o3pTev3io4ilnqJvODf1lCquI7SjtR/JwFl1GFQBdW6MJtyrp0vnux34DNBlvt6QO5GFKEfxKzqJ5R2yKMcY/5E2tWEgCflppcaGqG5DDoU41bal4IDUvWaYt5GGqeNZJtLQp9OONyKLYXxX+pkEKqb815P7BTQ3WA6khGbkJwVBuQhbAjRVXEG4eVypJDBc58yQnsjRHSTKWJod+1yL+4OVYF3wLD/QQIDAQAB",
   "version": "1.0.0",
   "description": "Select ChatGPT chats in bulk from the sidebar or Search, then archive or delete them using ChatGPT's own menus.",
   "minimum_chrome_version": "111",
@@ -11,7 +12,10 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "alarms"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["https://chatgpt.com/*"],

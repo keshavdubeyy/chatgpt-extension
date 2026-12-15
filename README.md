@@ -33,6 +33,7 @@ Mell uses ChatGPT's own options. It never calls ChatGPT's private write API. For
 - **Normal browsing makes no extra requests.**
 - **Chat dates** are requested from chatgpt.com only when you use a date option (Last activity, Group by date, Sort by date created). Mell makes one request at a time and caches the dates in `chrome.storage.local`, reusing them across reloads.
 - **While Archive or Delete runs,** Mell holds an exclusive lock: date requests are cancelled and none can start.
+- **Usage stats** (switch: Recents **…** menu → *Share usage stats*). `background.js` sends fixed event names and counts (for example "archived 12, failed 0") to our dashboard, in batches, at most every few minutes. Never chat titles, chat ids or chat content. Turning it off clears anything waiting and sends one last `telemetry_disabled`. The events are listed in `mell-dashboard/lib/events.ts`.
 - **Rate limits:** if ChatGPT starts refusing requests (HTTP 429, or its *Too many requests* dialog), Mell stops the queue and pauses its own requests for 5 minutes.
 
 See [PRIVACY.md](PRIVACY.md) for what data is accessed and stored.
@@ -41,13 +42,20 @@ See [PRIVACY.md](PRIVACY.md) for what data is accessed and stored.
 
 | File | Purpose |
 |------|---------|
-| `manifest.json` | Extension manifest (MV3). Permission: `storage`. Runs only on `https://chatgpt.com/*`. |
+| `manifest.json` | Extension manifest (MV3). Permissions: `storage`, `alarms`. Runs only on `https://chatgpt.com/*`. |
+| `background.js` | Service worker: queues usage events and sends them to the dashboard. Set `API_BASE` before a release. |
 | `content.js` | All extension logic. ChatGPT-specific lookups are near the top (`SELECTORS`, `SECTION_LABELS`, `TABS`, `ARCHIVE_UI`). |
 | `styles.css` | Styles for elements Mell adds (prefixed `cgc-`). |
 | `icons/` | Extension icons (16, 32, 48, 128 px), made from `Icon.png`. |
 | `build.sh` | Builds the Chrome Web Store upload `dist/mell-<version>.zip`. |
 | `PRIVACY.md` | Privacy policy (publish it, see below). |
 | `STORE_LISTING.md` | Text for every field of the Chrome Web Store submission. |
+
+## Fixed extension ID
+
+`manifest.json` has a `"key"`, so Mell's ID is always `dnjbeinbfafcbcddegibejgjdjhlppjo`, whatever folder it's loaded from. Users who unzip an update into a new folder keep the same extension and the same local data, instead of ending up with a second copy. `build.sh` refuses to build if the key is missing or changed.
+
+The matching private key is `../keys/mell-extension.pem`, outside this repo. Don't commit it or ship it in the zip (`*.pem` is git-ignored). Back it up: you only need it to pack a signed `.crx`, and if it's lost you can still ship, as long as the `"key"` in the manifest stays the same.
 
 ## Install for development
 
@@ -61,7 +69,7 @@ After editing code, click ↻ on Mell in `chrome://extensions`, then refresh the
 - `DEBUG = true` prints what Mell is doing to DevTools → Console, prefixed `[Mell]`. Real problems (a stopped queue, rate limits) are always printed as warnings.
 - `DRY_RUN = true` rehearses Archive and Delete. Mell finds each chat and opens its menu (and, for Delete, ChatGPT's confirmation, then presses Cancel), but changes nothing.
 
-Both must be `false` for a release; `build.sh` refuses to build otherwise. Test against disposable chats.
+Both must be `false` for a release; `build.sh` refuses to build otherwise. `background.js` has its own `DEBUG` (its log is under *Inspect views: service worker* in `chrome://extensions`), and its `API_BASE` must be the dashboard's https address. While `API_BASE` is empty, events wait in the queue and nothing is sent. Test against disposable chats.
 
 ## Publishing the privacy policy
 
