@@ -125,6 +125,24 @@ async function getPlatform() {
   return platform;
 }
 
+// ---- Who downloaded this copy ----
+// Copies from our download page carry config.json with a signed token that
+// links this install to the email that asked for it. Copies built from
+// source have none, and their installs stay unlinked.
+
+let userToken; // undefined = not read yet, null = none
+async function getUserToken() {
+  if (userToken !== undefined) return userToken;
+  try {
+    const response = await fetch(chrome.runtime.getURL("config.json"));
+    const config = response.ok ? await response.json() : null;
+    userToken = typeof config?.user_token === "string" ? config.user_token : null;
+  } catch {
+    userToken = null;
+  }
+  return userToken;
+}
+
 // ---- Sending ----
 
 async function post(events) {
@@ -134,6 +152,8 @@ async function post(events) {
     ...(await getPlatform()),
     events,
   };
+  const token = await getUserToken();
+  if (token) body.user_token = token;
   const response = await fetch(`${API_BASE}/api/events`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
