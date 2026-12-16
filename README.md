@@ -81,5 +81,7 @@ The Chrome Web Store needs a public URL for the privacy policy. Two easy options
 ## Release
 
 1. Bump `version` in `manifest.json` (and `VERSION` in `content.js`).
-2. Run `./build.sh`. It checks that `DRY_RUN` and `DEBUG` are off, then writes `dist/mell-<version>.zip`.
-3. Upload the zip in the Chrome Web Store Developer Dashboard, using the texts in `STORE_LISTING.md`.
+2. Run `./build.sh`. It checks that `DRY_RUN` and `DEBUG` are off and that `API_BASE` is https, then writes `dist/mell-<version>.zip` and a copy, `dist/mell.zip`.
+3. Commit, then publish a GitHub release with **both** zips attached:
+   `gh release create v<version> dist/mell-<version>.zip dist/mell.zip --title "Mell <version>"`
+4. The download site (https://getmell.vercel.app) picks up `mell.zip` from the newest release within 5 minutes. Nothing to redeploy.
