@@ -58,7 +58,7 @@ You can turn usage counts off any time: in ChatGPT, open the … menu next to Re
 
 ## Data sharing
 
-Mell does not sell user data. Usage counts and your email are processed by Vercel (hosting), Supabase (database) and Resend (email) on Mell's behalf, and are not shared with advertisers, data brokers or anyone else.
+Mell does not sell user data. Usage counts and your email are processed by Vercel (hosting), Supabase (database) and Google (Gmail, for the download email) on Mell's behalf, and are not shared with advertisers, data brokers or anyone else.
 
 To delete your data or get a copy, email the contact address below from the address you signed up with.
 
