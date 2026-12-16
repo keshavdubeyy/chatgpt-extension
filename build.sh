@@ -38,3 +38,9 @@ rm -f "$OUT"
 zip -q -X "$OUT" manifest.json background.js content.js styles.css icons/icon-16.png icons/icon-32.png icons/icon-48.png icons/icon-128.png
 echo "Built $OUT"
 unzip -l "$OUT"
+# Attach dist/mell.zip to the GitHub release too: the download site fetches
+# it by that fixed name (releases/latest/download/mell.zip).
+if [ "$1" != "--dev" ]; then
+  cp "$OUT" dist/mell.zip
+  echo "Copied to dist/mell.zip: attach both files to the GitHub release."
+fi
