@@ -1,6 +1,8 @@
 # Mell Privacy Policy
 
-**Last updated: October 2026**
+**Last updated: December 2026**
+
+The full policy, including the download page, is at https://getmell.vercel.app/privacy.
 
 Mell ("Mell – Chat Manager for ChatGPT") is a browser extension that adds conversation-management features to ChatGPT (chatgpt.com). It runs only on chatgpt.com.
 
@@ -33,15 +35,32 @@ Archive and delete are performed by Mell clicking ChatGPT's own Archive and Dele
 Mell stores data only on your device:
 
 - **Cached conversation date metadata** (conversation identifiers with their created / last-updated times), stored with Chrome's extension storage (`chrome.storage.local`).
+- **Usage counts waiting to be sent** (see "Usage counts" below), and a random install id.
 - **Short-lived session data**, stored in the ChatGPT tab's session storage and removed when the tab is closed: the identifiers and titles of conversations Mell just archived or deleted (used to check, after you reload the page, that they stayed archived or deleted), and the time until which Mell pauses because ChatGPT was limiting requests.
 
 Your selections and filter, group and sort settings are kept in memory only and are not saved.
 
+## Usage counts
+
+Mell sends simple usage counts to its own server (https://getmell.vercel.app), linked to the email you used to download Mell:
+
+- that you opened ChatGPT with Mell that day,
+- that you pressed Select or Select all,
+- that you archived or deleted, with how many chats were selected, done and failed,
+- that you pressed Stop, Retry or Continue,
+- that you changed a filter, group or sort setting,
+- that ChatGPT was limiting requests,
+- plus a random install id, the Mell version, the browser family and the operating system.
+
+Mell never sends conversation titles, conversation identifiers, conversation content, cached metadata or authentication information. IP addresses are not stored.
+
+You can turn usage counts off any time: in ChatGPT, open the … menu next to Recents and switch **Share usage stats** off. Mell then sends one last message saying it was turned off, and nothing after that.
+
 ## Data sharing
 
-Mell does not sell user data.
+Mell does not sell user data. Usage counts and your email are processed by Vercel (hosting), Supabase (database) and Resend (email) on Mell's behalf, and are not shared with advertisers, data brokers or anyone else.
 
-Mell does not send conversation data, authentication information or cached metadata to Mell-controlled servers, advertisers, data brokers or any other third party. Mell has no servers. The only network requests Mell makes go to chatgpt.com, on your behalf, to read conversation date metadata.
+To delete your data or get a copy, email the contact address below from the address you signed up with.
 
 ## Authentication
 
@@ -53,11 +72,7 @@ Cached date metadata stays stored on your device until it is replaced, the exten
 
 ## Security
 
-Mell requests only the browser permissions needed for its stated features (`storage`, and access to chatgpt.com) and does not transmit user data outside ChatGPT and your browser.
-
-## Chrome Web Store Limited Use
-
-Mell's use of information received from Chrome APIs adheres to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. Information is used only to provide and improve Mell's disclosed, user-facing functionality.
+Mell requests only the browser permissions needed for its stated features: `storage`, `alarms` (to send usage counts in small batches) and access to chatgpt.com. Apart from requests to chatgpt.com on your behalf, its only network requests are the usage counts described above, sent over HTTPS.
 
 ## Changes
 

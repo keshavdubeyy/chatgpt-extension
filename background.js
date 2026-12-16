@@ -13,9 +13,9 @@
 
 // Our dashboard, e.g. "https://mell.example.com". While empty, events are
 // queued but not sent; build.sh refuses to build a release without it.
-const API_BASE = "http://localhost:3000"; // dev: local dashboard
+const API_BASE = "https://getmell.vercel.app"; // dev: "http://localhost:3000"
 
-const DEBUG = true;
+const DEBUG = false;
 
 const KEYS = {
   installId: "mell-install-id",
